@@ -1,0 +1,11 @@
+// Identidy on Cloudflare at id.peer.ooo: static files only (dist/). No server of its own: accounts and their
+// passkeys are records on PeerPigeon's storage servers (PigeonIdP spec chapters 2 to 4 and 10).
+{
+  "name": "identidy",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [{ "pattern": "id.peer.ooo", "custom_domain": true }]
+}

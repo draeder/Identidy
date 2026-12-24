@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="Your peer.ooo account: sign in with a passkey, and add or remove passkeys." />
+  <title>Identidy</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <header class="bar">
+    <span class="mark">Identidy</span>
+    <span class="who" id="who" hidden></span>
+    <button class="quiet" id="signout" hidden>Sign out</button>
+  </header>
+
+  <main id="signin" class="panel" hidden>
+    <h1>Sign in to your account</h1>
+    <p>The account you use for PigeonOS, PigeonChess, Jot and the other PeerPigeon apps.</p>
+    <button class="primary passkey-button" id="passkey-signin">Sign in with a passkey</button>
+    <p class="status" id="signin-status" role="status"></p>
+    <details id="password-details">
+      <summary>Sign in with your password</summary>
+      <form id="password-form" autocomplete="on">
+        <label>Name <input name="name" autocomplete="username" required autocapitalize="off" spellcheck="false" /></label>
+        <label>Password <input name="password" type="password" autocomplete="current-password" required /></label>
+        <button type="submit" class="primary" id="password-button">Sign in</button>
+      </form>
+    </details>
+  </main>
+
+  <main id="account" class="panel" hidden>
+    <h1 class="address" id="address"></h1>
+    <p class="status" id="account-status" role="status"></p>
+
+    <section class="block" aria-labelledby="passkeys-title">
+      <h2 id="passkeys-title">Passkeys</h2>
+      <p>A passkey signs you in with your face, fingerprint or screen lock, here or by scanning a QR code with your phone. Your password still works too.</p>
+      <ul class="list" id="passkeys"></ul>
+      <form class="add" id="add-form">
+        <label>Name it <input name="label" id="add-label" maxlength="64" placeholder="Dan's iPhone" /></label>
+        <button type="submit" class="primary" id="add-button">Add a passkey</button>
+      </form>
+    </section>
+  </main>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

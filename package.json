@@ -1,0 +1,22 @@
+{
+  "name": "identidy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Identidy (id.peer.ooo): your peer.ooo account; sign in with a passkey, add and remove passkeys",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test tests/*.test.mjs",
+    "deploy": "npm run build && npx wrangler@4 deploy"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "peerpigeon": "1.2.51",
+    "pigeonidp": "https://codeload.github.com/PeerPigeon/PigeonIdP/tar.gz/07ba86ebef625f0ed68257c0ea92f89f726abc50",
+    "unsea": "3.2.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.5"
+  }
+}
