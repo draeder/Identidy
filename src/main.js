@@ -29,6 +29,29 @@ const busy = async (button, run) => {
 const passkeyMessage = (error) =>
   error?.name === 'NotAllowedError' ? 'No passkey was used.' : error?.message ?? String(error)
 
+// ---- PigeonOS's login screen: "Sign in with phone" ----
+// PigeonOS opens this page over its login screen as ?os-login=<name> (the account picked there), in a
+// Chromium of its own. The passkey comes from the phone: Chromium shows its QR code and the phone confirms
+// over Bluetooth. The account, once open, is left in window.__pigeonosLogin for PigeonOS's login helper,
+// which reads it through Chromium's own debugging pipe (nothing leaves this computer), checks it and lets
+// the login through. Nothing is kept here: the Chromium and its folder are gone after.
+const OS_LOGIN = params.has('os-login') ? aliasKey(params.get('os-login') || '') : null
+if (OS_LOGIN != null) {
+  document.body.classList.add('os-login')
+  $('signin-title').textContent = 'Sign in to PigeonOS with your phone'
+  $('signin-text').textContent = OS_LOGIN
+    ? `As ${OS_LOGIN}@${DOMAIN}. Your phone shows a code to scan after you press the button, or asks for its passkey if it is near.`
+    : 'Your phone shows a code to scan after you press the button.'
+  $('passkey-signin').textContent = 'Sign in with your phone'
+  $('password-details').hidden = true
+  $('os-cancel').hidden = false
+  $('os-cancel').addEventListener('click', () => { window.__pigeonosLogin = { cancel: true } })
+}
+// The passkey from a phone: Chromium goes straight to its QR code ("hybrid", WebAuthn's hints).
+const fromPhone = OS_LOGIN != null && globalThis.navigator?.credentials
+  ? { get: (o) => navigator.credentials.get({ ...o, publicKey: { ...o.publicKey, hints: ['hybrid'] } }) }
+  : undefined
+
 // ---- Signing in ----
 
 async function signedIn(s) {
@@ -41,7 +64,13 @@ $('passkey-signin').addEventListener('click', () => busy($('passkey-signin'), as
   const status = say('signin-status')
   try {
     // The prompt comes first, straight from the click: the account is looked up after (one prompt, no name).
-    const s = await signInWithPasskey(store(), { onStatus: status })
+    const s = await signInWithPasskey(store(), { onStatus: status, ...(fromPhone ? { credentials: fromPhone } : {}) })
+    if (OS_LOGIN != null) {
+      if (OS_LOGIN && aliasKey(s.alias) !== OS_LOGIN) { status(`That passkey is ${aliasKey(s.alias)}'s, not ${OS_LOGIN}'s. Try again with ${OS_LOGIN}'s.`); return }
+      status('Signed in. Starting PigeonOS…')
+      window.__pigeonosLogin = { alias: s.alias, keys: s.keys }
+      return
+    }
     status('')
     await signedIn(s)
   } catch (error) {
@@ -141,5 +170,5 @@ $('add-form').addEventListener('submit', (e) => {
 
 store().catch(() => {}) // connect now, so signing in doesn't wait for it
 
-const kept = await keptSession()
+const kept = OS_LOGIN != null ? null : await keptSession() // the login screen's page keeps nothing
 if (kept) { session = kept; start(kept) } else show('signin')

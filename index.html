@@ -16,10 +16,11 @@
   </header>
 
   <main id="signin" class="panel" hidden>
-    <h1>Sign in to your account</h1>
-    <p>The account you use for PigeonOS, PigeonChess, Jot and the other PeerPigeon apps.</p>
+    <h1 id="signin-title">Sign in to your account</h1>
+    <p id="signin-text">The account you use for PigeonOS, PigeonChess, Jot and the other PeerPigeon apps.</p>
     <button class="primary passkey-button" id="passkey-signin">Sign in with a passkey</button>
     <p class="status" id="signin-status" role="status"></p>
+    <button class="quiet" id="os-cancel" hidden>Back to the password</button>
     <details id="password-details">
       <summary>Sign in with your password</summary>
       <form id="password-form" autocomplete="on">
