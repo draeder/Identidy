@@ -38,7 +38,8 @@ const passkeyMessage = (error) =>
 const OS_LOGIN = params.has('os-login') ? aliasKey(params.get('os-login') || '') : null
 if (OS_LOGIN != null) {
   document.body.classList.add('os-login')
-  $('signin-title').textContent = 'Sign in to PigeonOS with your phone'
+  $('os-brand').hidden = false
+  $('signin-title').textContent = 'Sign in with your phone'
   $('signin-text').textContent = OS_LOGIN
     ? `As ${OS_LOGIN}@${DOMAIN}. Your phone shows a code to scan after you press the button, or asks for its passkey if it is near.`
     : 'Your phone shows a code to scan after you press the button.'
