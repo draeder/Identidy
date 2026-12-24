@@ -13,7 +13,7 @@
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
     "peerpigeon": "1.2.52",
-    "pigeonidp": "https://codeload.github.com/PeerPigeon/PigeonIdP/tar.gz/07ba86ebef625f0ed68257c0ea92f89f726abc50",
+    "pigeonidp": "1.0.11",
     "unsea": "3.2.0"
   },
   "devDependencies": {
