@@ -92,7 +92,7 @@ function passkeySignIn(button, credentials) { return busy(button, async () => {
     const s = await signInWithPasskey(store(), { onStatus: status, askName, ...(credentials ? { credentials } : {}) })
     if (OS_LOGIN != null) {
       if (OS_LOGIN && aliasKey(s.alias) !== OS_LOGIN) { status(`That passkey is ${aliasKey(s.alias)}'s, not ${OS_LOGIN}'s. Try again with ${OS_LOGIN}'s.`); return }
-      status('Signed in. Starting PigeonOS…')
+      status('Signed in. Back to PigeonOS.')
       window.__pigeonosLogin = { alias: s.alias, keys: s.keys }
       return
     }
