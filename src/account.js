@@ -11,7 +11,16 @@ import { getPasskeySecret, openWithPasskey, createPasskey, addPasskey, removePas
 export const NAMESPACE = 'pigeon-chess'
 /** The organization's domain: the passkeys' relying party, and what a name is written with (dan@peer.ooo). */
 export const DOMAIN = 'peer.ooo'
-export const DEFAULT_RELAYS = ['wss://peer.ooo/ws', 'wss://ef0d4c0a988ec0d2.decentralize.ooo:8443/ws']
+// Tried in order (Dan, Dec 25: "fall back to decentralize or ooo or worker.dev"). The cloud relays share one
+// Cloudflare account, so its daily limit (Error 1027) stops all of them at once; the Mac mini's relay doesn't.
+export const DEFAULT_RELAYS = [
+  'wss://peer.ooo/ws',
+  'wss://ef0d4c0a988ec0d2.decentralize.ooo:8443/ws',
+  'wss://decentralize.ooo/ws',
+  'wss://oooooooooooooooooooooooooooo.ooo/ws',
+  'wss://freertc-decentralize-ooo-wss.draeder.workers.dev/ws',
+  'wss://freertc-worker-dev.draeder.workers.dev/ws',
+]
 const MESH = { networkId: 'pigeonchess', sessionId: 'global' }
 
 const coded = (message, code) => Object.assign(new Error(message), { code })
