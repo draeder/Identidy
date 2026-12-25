@@ -49,9 +49,10 @@ if (OS_LOGIN != null) {
   $('os-cancel').addEventListener('click', () => { window.__pigeonosLogin = { cancel: true } })
 }
 // The passkey from a phone: Chromium goes straight to its QR code ("hybrid", WebAuthn's hints).
-const fromPhone = OS_LOGIN != null && globalThis.navigator?.credentials
+const phoneCredentials = globalThis.navigator?.credentials
   ? { get: (o) => navigator.credentials.get({ ...o, publicKey: { ...o.publicKey, hints: ['hybrid'] } }) }
   : undefined
+const fromPhone = OS_LOGIN != null ? phoneCredentials : undefined
 
 // ---- Signing in ----
 
@@ -78,11 +79,17 @@ function askName() {
   })
 }
 
-$('passkey-signin').addEventListener('click', () => busy($('passkey-signin'), async () => {
+// "Sign in with your phone" here too (Dan, Dec 25: on his Mac the button only ever used the Mac's own
+// passkey): the browser goes straight to its QR code for a phone (hints, Safari 18.4+, Chrome 129+).
+$('passkey-phone').hidden = OS_LOGIN != null || !phoneCredentials
+$('passkey-phone').addEventListener('click', () => passkeySignIn($('passkey-phone'), phoneCredentials))
+$('passkey-signin').addEventListener('click', () => passkeySignIn($('passkey-signin'), fromPhone))
+
+function passkeySignIn(button, credentials) { return busy(button, async () => {
   const status = say('signin-status')
   try {
     // The prompt comes first, straight from the click: the account is looked up after (one prompt, no name).
-    const s = await signInWithPasskey(store(), { onStatus: status, askName, ...(fromPhone ? { credentials: fromPhone } : {}) })
+    const s = await signInWithPasskey(store(), { onStatus: status, askName, ...(credentials ? { credentials } : {}) })
     if (OS_LOGIN != null) {
       if (OS_LOGIN && aliasKey(s.alias) !== OS_LOGIN) { status(`That passkey is ${aliasKey(s.alias)}'s, not ${OS_LOGIN}'s. Try again with ${OS_LOGIN}'s.`); return }
       status('Signed in. Starting PigeonOS…')
@@ -94,7 +101,7 @@ $('passkey-signin').addEventListener('click', () => busy($('passkey-signin'), as
   } catch (error) {
     status(passkeyMessage(error))
   }
-}))
+}) }
 
 $('password-form').addEventListener('submit', (e) => {
   e.preventDefault()
