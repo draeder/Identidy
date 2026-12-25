@@ -13,7 +13,7 @@
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
     "peerpigeon": "1.2.52",
-    "pigeonidp": "1.0.11",
+    "pigeonidp": "1.0.12",
     "unsea": "3.2.0"
   },
   "devDependencies": {

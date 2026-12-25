@@ -21,6 +21,10 @@
     <p id="signin-text">The account you use for PigeonOS, PigeonChess, Jot and the other PeerPigeon apps.</p>
     <button class="primary passkey-button" id="passkey-signin">Sign in with a passkey</button>
     <p class="status" id="signin-status" role="status"></p>
+    <form id="name-form" class="add" hidden>
+      <label>Your account name <input name="name" id="name-input" autocomplete="username" required autocapitalize="off" spellcheck="false" /></label>
+      <button type="submit" class="primary">Continue</button>
+    </form>
     <button class="quiet" id="os-cancel" hidden>Back to the password</button>
     <details id="password-details">
       <summary>Sign in with your password</summary>

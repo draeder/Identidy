@@ -5,7 +5,7 @@
 import { PeerPigeonNode } from 'peerpigeon'
 import { openAccountRecord, validAlias } from 'pigeonidp/records'
 import { createAccountStore } from 'pigeonidp/accounts'
-import { getPasskeySecret, openWithPasskey, createPasskey, addPasskey, removePasskey } from 'pigeonidp/passkeys'
+import { getPasskeySecret, openWithPasskey, createPasskey, addPasskey, removePasskey, userHandle } from 'pigeonidp/passkeys'
 
 /** The namespace the PeerPigeon apps' accounts are in. */
 export const NAMESPACE = 'pigeon-chess'
@@ -43,12 +43,16 @@ async function accountOf(store, namespace, alias) {
   return account
 }
 
+const hex = (bytes) => [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')
+
 /**
  * Sign in with a passkey. With no name: one prompt, the person picks a passkey (on this device or a phone),
- * and its user handle says whose it is. Returns { alias, keys, account }. `store` may be a promise of the store:
- * with no name, the prompt is shown before it is awaited, so it follows the click at once.
+ * and its user handle says whose it is. If no record says so (a passkey made before its record was kept),
+ * `askName()` is asked for the name; the passkey must be that name's (its handle is checked), and the
+ * missing record is written so the next sign-in needs no name. Returns { alias, keys, account }. `store` may be
+ * a promise of the store: with no name, the prompt is shown before it is awaited, so it follows the click.
  */
-export async function signInWithPasskey(storeOrPromise, { alias = '', rp = relyingParty(), credentials, onStatus = () => {} } = {}) {
+export async function signInWithPasskey(storeOrPromise, { alias = '', rp = relyingParty(), credentials, askName, lookupMs = 15000, onStatus = () => {} } = {}) {
   let got, account, passkeys, store
   if (alias) {
     store = await storeOrPromise
@@ -65,9 +69,17 @@ export async function signInWithPasskey(storeOrPromise, { alias = '', rp = relyi
     store = await storeOrPromise
     if (!got.userHandle) throw coded("That passkey didn't say whose it is", 'no-handle')
     onStatus('Looking up the account')
-    const user = await store.findPasskeyUser(got.userHandle)
+    let user = await store.findPasskeyUser(got.userHandle, { waitMs: lookupMs })
+    if (!user && askName) {
+      const name = String((await askName()) ?? '').trim()
+      if (!validAlias(name)) throw coded("That isn't an account name", 'bad-name')
+      if (hex(await userHandle(NAMESPACE, name)) !== hex(got.userHandle)) throw coded(`That passkey isn't ${name}'s`, 'wrong-passkey')
+      user = { namespace: NAMESPACE, alias: name, repair: true }
+    }
     if (!user) throw coded("That passkey isn't one of an account's here", 'unknown-passkey')
     account = await accountOf(store, user.namespace, user.alias)
+    // The missing record, with the name as the account writes it: the next sign-in needs no name.
+    if (user.repair) await store.claimPasskeyUser(account.namespace, account.alias).catch(() => {})
     passkeys = await store.findPasskeys(account)
   }
   if (!passkeys) throw coded("This account's passkeys couldn't be found", 'no-passkey')
@@ -86,6 +98,9 @@ export async function signInWithPassword(store, alias, password, { onStatus = ()
   const account = await accountOf(store, NAMESPACE, alias)
   let keys
   try { keys = await openAccountRecord(account, password) } catch { throw coded('Wrong password', 'wrong-password') }
+  // An account with passkeys gets its passkeys' sign-in record if it lacks one (PigeonIdP §10.8), so its
+  // passkeys sign in without a name. In the background: the sign-in doesn't wait for it.
+  store.findPasskeys(account).then((p) => p?.copies?.length && store.claimPasskeyUser(account.namespace, account.alias)).catch(() => {})
   return { alias: account.alias, keys, account }
 }
 

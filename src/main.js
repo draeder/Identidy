@@ -61,11 +61,28 @@ async function signedIn(s) {
   start(session)
 }
 
+// A passkey whose sign-in record is missing (made before it was kept): the name is asked for once, checked
+// against the passkey, and the record written. PigeonOS's login screen already has the name.
+function askName() {
+  if (OS_LOGIN) return OS_LOGIN
+  say('signin-status')('Almost there: type your account name to finish signing in.')
+  const form = $('name-form')
+  form.hidden = false
+  $('name-input').focus()
+  return new Promise((resolve) => {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault()
+      form.hidden = true
+      resolve(String(new FormData(form).get('name') ?? ''))
+    }, { once: true })
+  })
+}
+
 $('passkey-signin').addEventListener('click', () => busy($('passkey-signin'), async () => {
   const status = say('signin-status')
   try {
     // The prompt comes first, straight from the click: the account is looked up after (one prompt, no name).
-    const s = await signInWithPasskey(store(), { onStatus: status, ...(fromPhone ? { credentials: fromPhone } : {}) })
+    const s = await signInWithPasskey(store(), { onStatus: status, askName, ...(fromPhone ? { credentials: fromPhone } : {}) })
     if (OS_LOGIN != null) {
       if (OS_LOGIN && aliasKey(s.alias) !== OS_LOGIN) { status(`That passkey is ${aliasKey(s.alias)}'s, not ${OS_LOGIN}'s. Try again with ${OS_LOGIN}'s.`); return }
       status('Signed in. Starting PigeonOS…')
