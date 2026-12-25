@@ -184,8 +184,13 @@ async function renderPasskeys() {
       return li
     }))
     status(copies.length ? '' : 'No devices yet: add this one.')
+    $('add-button').disabled = false
   } catch (error) {
-    status(`${error?.message ?? error}. Reload to try again.`)
+    // Not reached is not "no devices": adding one now could write over the list (PigeonIdP §10.12).
+    $('add-button').disabled = true
+    status(error?.code === 'no-servers'
+      ? "Your devices couldn't be loaded: no storage server answered. Reload in a moment to try again."
+      : `${error?.message ?? error}. Reload to try again.`)
   }
 }
 
