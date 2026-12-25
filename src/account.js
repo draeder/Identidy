@@ -11,11 +11,10 @@ import { getPasskeySecret, openWithPasskey, createPasskey, addPasskey, removePas
 export const NAMESPACE = 'pigeon-chess'
 /** The organization's domain: the passkeys' relying party, and what a name is written with (dan@peer.ooo). */
 export const DOMAIN = 'peer.ooo'
-// Tried in order (Dan, Dec 25: "fall back to decentralize or ooo or worker.dev"). The cloud relays share one
-// Cloudflare account, so its daily limit (Error 1027) stops all of them at once; the Mac mini's relay doesn't.
+// The bootstrap relays (Dan, Dec 25: "fall back to decentralize or ooo or worker.dev"). No local relay is named
+// here: PeerPigeon finds them (the DNS directory, the relay lists) and asks them first (relays spec §2.4).
 export const DEFAULT_RELAYS = [
   'wss://peer.ooo/ws',
-  'wss://ef0d4c0a988ec0d2.decentralize.ooo:8443/ws',
   'wss://decentralize.ooo/ws',
   'wss://oooooooooooooooooooooooooooo.ooo/ws',
   'wss://freertc-decentralize-ooo-wss.draeder.workers.dev/ws',
@@ -66,7 +65,7 @@ export async function signInWithPasskey(storeOrPromise, { alias = '', rp = relyi
   if (alias) {
     store = await storeOrPromise
     if (!validAlias(alias)) throw coded("That isn't an account name", 'bad-name')
-    onStatus('Looking up the account')
+    onStatus('Looking up your account. The first time on a device this can take up to half a minute.')
     account = await accountOf(store, NAMESPACE, alias)
     passkeys = await store.findPasskeys(account)
     if (!passkeys?.copies.length) throw coded('This account has no passkey yet. Sign in with your password, then add one.', 'no-passkey')
@@ -77,7 +76,7 @@ export async function signInWithPasskey(storeOrPromise, { alias = '', rp = relyi
     got = await getPasskeySecret({ rp, credentials })
     store = await storeOrPromise
     if (!got.userHandle) throw coded("That passkey didn't say whose it is", 'no-handle')
-    onStatus('Looking up the account')
+    onStatus('Looking up your account. The first time on a device this can take up to half a minute.')
     let user = await store.findPasskeyUser(got.userHandle, { waitMs: lookupMs })
     if (!user && askName) {
       const name = String((await askName()) ?? '').trim()
@@ -103,7 +102,7 @@ export async function signInWithPasskey(storeOrPromise, { alias = '', rp = relyi
 /** Sign in with name and password. Returns { alias, keys, account }. */
 export async function signInWithPassword(store, alias, password, { onStatus = () => {} } = {}) {
   if (!validAlias(alias)) throw coded("That isn't an account name", 'bad-name')
-  onStatus('Looking up the account')
+  onStatus('Looking up your account. The first time on a device this can take up to half a minute.')
   const account = await accountOf(store, NAMESPACE, alias)
   let keys
   try { keys = await openAccountRecord(account, password) } catch { throw coded('Wrong password', 'wrong-password') }
