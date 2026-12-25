@@ -139,7 +139,22 @@ function start(s) {
   renderPasskeys()
 }
 
+// The device's kind, to start its name with (Dan, Dec 25: name devices: Dan's MacBook Pro, iPhone, iPad).
+// iPadOS says it is a Mac; a Mac has no touch screen.
+function deviceGuess() {
+  const ua = navigator.userAgent || ''
+  if (/iPhone/.test(ua)) return 'iPhone'
+  if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'iPad'
+  if (/Macintosh/.test(ua)) return 'Mac'
+  if (/Android/.test(ua)) return /Mobile/.test(ua) ? 'Android phone' : 'Android tablet'
+  if (/Windows/.test(ua)) return 'Windows PC'
+  if (/CrOS/.test(ua)) return 'Chromebook'
+  if (/Linux/.test(ua)) return 'Linux computer'
+  return 'This device'
+}
+
 async function renderPasskeys() {
+  if (!$('add-label').value) $('add-label').value = session?.alias ? `${session.alias}'s ${deviceGuess()}` : deviceGuess()
   const status = say('account-status')
   status('Loading your passkeys')
   try {
@@ -151,14 +166,14 @@ async function renderPasskeys() {
       const li = document.createElement('li')
       const label = document.createElement('span')
       label.className = 'label'
-      label.textContent = c.label || 'Passkey'
+      label.textContent = c.label || 'A device'
       const when = document.createElement('span')
       when.className = 'when'
       when.textContent = `Added ${new Date(c.created).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}`
       const remove = document.createElement('button')
       remove.textContent = 'Remove'
       remove.addEventListener('click', () => busy(remove, async () => {
-        if (!confirm(`Remove "${c.label || 'Passkey'}"? It won't sign you in any more.`)) return
+        if (!confirm(`Remove "${c.label || 'this device'}"? Its passkey won't sign you in any more.`)) return
         try {
           status('Removing')
           await removeAccountPasskey(s, session, c.id)
@@ -168,7 +183,7 @@ async function renderPasskeys() {
       li.append(label, when, remove)
       return li
     }))
-    status(copies.length ? '' : 'No passkeys yet.')
+    status(copies.length ? '' : 'No devices yet: add this one.')
   } catch (error) {
     status(`${error?.message ?? error}. Reload to try again.`)
   }
@@ -182,7 +197,7 @@ $('add-form').addEventListener('submit', (e) => {
       await addAccountPasskey(await store(), session, { label: $('add-label').value.trim(), onStatus: status })
       $('add-label').value = ''
       await renderPasskeys()
-      status('Passkey added. It signs you in here and in PigeonOS.')
+      status('Device added. Its passkey signs you in here and in PigeonOS, beside your other devices.')
     } catch (error) {
       status(error?.code === 'no-prf'
         ? "This passkey can't unlock your account (its password manager doesn't support it). Try another, such as iCloud Keychain or Google Password Manager."
