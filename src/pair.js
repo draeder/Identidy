@@ -24,10 +24,12 @@ export function pairingFromHash(hash = globalThis.location?.hash ?? '') {
  * Join the machine's pairing room. `onState` gets: 'looking' | 'found' | 'checking' | 'confirm' |
  * { paired: alias } | { refused: why }. `pair(session)` signs and sends until the machine answers.
  */
-export async function joinPairing({ room, machine, relays, autoRelays = true, onState = () => {} }) {
+export async function joinPairing({ room, machine, relays, onState = () => {} }) {
   const node = new PeerPigeonNode({
     networkId: APP, sessionId: room,
-    signalingServer: relays[0], signalingServers: relays.slice(1), automaticSignalingServer: autoRelays,
+    // The bootstrap relays only, as the machine (PigeonStack's pair.mjs): a local relay found by itself may be
+    // one the machine isn't on.
+    signalingServer: relays[0], signalingServers: relays.slice(1), automaticSignalingServer: false,
     minPeers: 0, maxPeers: 3, storage: {},
   })
   let found = false, sending = null, done = false
