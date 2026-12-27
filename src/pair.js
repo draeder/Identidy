@@ -17,14 +17,17 @@ export function pairingFromHash(hash = globalThis.location?.hash ?? '') {
   const p = new URLSearchParams(hash.replace(/^#/, ''))
   const room = p.get('pair') ?? ''
   const machine = (p.get('name') ?? '').trim().slice(0, 64)
-  return /^[0-9a-f]{32}$/.test(room) && machine ? { room, machine } : null
+  // The relay the machine is on (PigeonStack's pair.mjs names it), met there first: wss only.
+  const relay = /^wss:\/\/[^\s"'<>]+$/.test(p.get('relay') ?? '') ? p.get('relay') : null
+  return /^[0-9a-f]{32}$/.test(room) && machine ? { room, machine, relay } : null
 }
 
 /**
  * Join the machine's pairing room. `onState` gets: 'looking' | 'found' | 'checking' | 'confirm' |
  * { paired: alias } | { refused: why }. `pair(session)` signs and sends until the machine answers.
  */
-export async function joinPairing({ room, machine, relays, onState = () => {} }) {
+export async function joinPairing({ room, machine, relay = null, relays, onState = () => {} }) {
+  relays = relay ? [relay, ...relays.filter((r) => r !== relay)] : relays
   const node = new PeerPigeonNode({
     networkId: APP, sessionId: room,
     // The bootstrap relays only, as the machine (PigeonStack's pair.mjs): a local relay found by itself may be
