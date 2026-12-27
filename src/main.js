@@ -8,6 +8,7 @@ import {
 } from './account.js'
 import { keepSession, keptSession, keptSessions, useSession, forgetSession } from './session.js'
 import { aliasKey } from 'pigeonidp/records'
+import { pairingFromHash, joinPairing } from './pair.js'
 
 const $ = (id) => document.getElementById(id)
 const params = new URLSearchParams(location.search)
@@ -20,7 +21,7 @@ let session = null
 let connecting = null
 const store = () => (connecting ??= connect({ relays: RELAYS, autoRelays: AUTO_RELAYS }).then((c) => (conn = c).store).catch((error) => { connecting = null; throw error }))
 
-const show = (which) => { for (const id of ['signin', 'account']) $(id).hidden = id !== which }
+const show = (which) => { for (const id of ['signin', 'account', 'pair']) $(id).hidden = id !== which }
 const say = (id) => (text) => { $(id).textContent = text }
 const busy = async (button, run) => {
   button.disabled = true
@@ -63,8 +64,72 @@ async function signedIn(s) {
   clearPasswordForm()
   session = { alias: s.alias, keys: s.keys }
   await keepSession(session).catch(() => {})
+  if (PAIR && !pairDone) return showPair()
   start(session)
 }
+
+// ---- Pairing a PigeonStack machine (./pigeon pair opens #pair=<room>&name=<machine>) ----
+// Pick one of the accounts signed in here (or sign in to another); the machine then asks in its terminal.
+
+const PAIR = OS_LOGIN == null ? pairingFromHash() : null
+let pairing = null, pairDone = false, pairBusy = false
+const pairFind = say('pair-find'), pairStatus = say('pair-status')
+
+async function showPair() {
+  $('pair-title').textContent = `Pair ${PAIR.machine}`
+  $('accounts').hidden = true
+  show('pair')
+  const { sessions, active } = await keptSessions()
+  // The one in use first.
+  const ordered = [...sessions].sort((a, b) => (aliasKey(b.alias) === active) - (aliasKey(a.alias) === active))
+  $('pair-accounts').replaceChildren(...ordered.map((s, i) => {
+    const li = document.createElement('li')
+    const b = document.createElement('button')
+    b.className = i === 0 ? 'primary' : ''
+    b.textContent = `Pair with ${address(s.alias)}`
+    b.addEventListener('click', () => pairAs(s))
+    li.append(b)
+    return li
+  }))
+  pairing ??= joinPairing({ ...PAIR, relays: RELAYS, autoRelays: AUTO_RELAYS, onState: pairState }).catch((error) => { pairing = null; pairFind(`Couldn't reach the mesh: ${error?.message ?? error}`); return null })
+}
+
+function pairState(state) {
+  if (state === 'looking') pairFind(`Looking for ${PAIR.machine}…`)
+  else if (state === 'found') pairFind(`Found ${PAIR.machine}.`)
+  else if (state === 'checking') pairStatus(`${PAIR.machine} is checking the account…`)
+  else if (state === 'confirm') pairStatus(`Confirm on ${PAIR.machine}: its terminal asks you now.`)
+  else if (state?.paired != null) {
+    pairDone = true; pairBusy = false
+    for (const b of $('pair-accounts').querySelectorAll('button')) b.disabled = true
+    $('pair-add').hidden = true
+    pairStatus(`Paired: ${PAIR.machine} is ${address(state.paired)}'s. It shows in console.peerpigeon.io under Relays.`)
+    history.replaceState(null, '', location.pathname + location.search) // the one-time room is used up
+  } else if (state?.refused != null) {
+    pairBusy = false
+    for (const b of $('pair-accounts').querySelectorAll('button')) b.disabled = false
+    pairStatus(state.refused)
+  }
+}
+
+async function pairAs(s) {
+  if (pairBusy || pairDone) return
+  const p = await pairing
+  if (!p) return
+  pairBusy = true
+  for (const b of $('pair-accounts').querySelectorAll('button')) b.disabled = true
+  pairStatus(`Sending to ${PAIR.machine} as ${address(s.alias)}…`)
+  await p.pair(s)
+}
+
+$('pair-add').addEventListener('click', () => {
+  $('signin-title').textContent = `Pair ${PAIR.machine}`
+  $('signin-text').textContent = 'Sign in to the account it should be paired with. The ones already signed in here stay signed in.'
+  $('signin-status').textContent = ''
+  $('add-cancel').textContent = 'Back'
+  $('add-cancel').hidden = !session
+  show('signin')
+})
 
 // ---- More than one account (Dan, Dec 26: "dan" day to day, "draeder" for infrastructure) ----
 // The menu under the address in the bar: every account signed in here (pick one to use it), add another,
@@ -108,7 +173,7 @@ function addAccount() {
   show('signin')
 }
 $('add-account').addEventListener('click', addAccount)
-$('add-cancel').addEventListener('click', () => { if (session) start(session) })
+$('add-cancel').addEventListener('click', () => { if (PAIR && !pairDone) showPair(); else if (session) start(session) })
 
 function signInPage() {
   if (OS_LOGIN == null) {
@@ -291,4 +356,11 @@ $('add-form').addEventListener('submit', (e) => {
 store().catch(() => {}) // connect now, so signing in doesn't wait for it
 
 const kept = OS_LOGIN != null ? null : await keptSession() // the login screen's page keeps nothing
-if (kept) { session = kept; start(kept) } else signInPage()
+if (PAIR) {
+  // Sign in first if no account is signed in here.
+  if (kept) { session = kept; showPair() } else {
+    signInPage()
+    $('signin-title').textContent = `Pair ${PAIR.machine}`
+    $('signin-text').textContent = 'Sign in to the account it should be paired with: a passkey on this device, or your phone.'
+  }
+} else if (kept) { session = kept; start(kept) } else signInPage()

@@ -91,3 +91,8 @@ body.os-login .os-brand span { font-weight: 800; font-size: 2.2rem; letter-spaci
 body.os-login h1 { font-size: 1.5rem; }
 body.os-login .passkey-button { width: 100%; padding: 14px 20px; font-size: 1.05rem; margin-top: 12px; }
 body.os-login #os-cancel { margin-top: 18px; }
+
+/* Pairing a PigeonStack machine: one button per account signed in here. */
+.choose { list-style: none; padding: 0; margin: 8px 0 12px; display: grid; gap: 10px; }
+.choose button { width: 100%; padding: 13px 16px; text-align: left; }
+.choose button.primary { text-align: center; }
