@@ -11,8 +11,15 @@
 <body>
   <header class="bar">
     <span class="mark">Identidy</span>
-    <span class="who" id="who" hidden></span>
-    <button class="quiet" id="signout" hidden>Sign out</button>
+    <div class="accounts" id="accounts" hidden>
+      <button class="quiet who" id="who" aria-haspopup="menu" aria-expanded="false"></button>
+      <div class="menu" id="account-menu" role="menu" hidden>
+        <ul id="account-list"></ul>
+        <button class="item" id="add-account" role="menuitem">Add another account</button>
+        <button class="item" id="signout" role="menuitem">Sign out</button>
+        <button class="item" id="signout-all" role="menuitem" hidden>Sign out of all accounts</button>
+      </div>
+    </div>
   </header>
 
   <main id="signin" class="panel" hidden>
@@ -27,6 +34,7 @@
       <button type="submit" class="primary">Continue</button>
     </form>
     <button class="quiet" id="os-cancel" hidden>Back to the password</button>
+    <button class="quiet" id="add-cancel" hidden></button>
     <details id="password-details">
       <summary>Sign in with your password</summary>
       <form id="password-form" autocomplete="on">

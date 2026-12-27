@@ -6,7 +6,7 @@ import {
   connect, signInWithPasskey, signInWithPassword, listPasskeys, addAccountPasskey, removeAccountPasskey,
   DEFAULT_RELAYS, DOMAIN, NAMESPACE,
 } from './account.js'
-import { keepSession, keptSession, forgetSession } from './session.js'
+import { keepSession, keptSession, keptSessions, useSession, forgetSession } from './session.js'
 import { aliasKey } from 'pigeonidp/records'
 
 const $ = (id) => document.getElementById(id)
@@ -56,10 +56,68 @@ const fromPhone = OS_LOGIN != null ? phoneCredentials : undefined
 
 // ---- Signing in ----
 
+// The password form is emptied once used, so the next account added doesn't start with this one's name.
+const clearPasswordForm = () => { $('password-form').reset(); $('password-details').open = false }
+
 async function signedIn(s) {
+  clearPasswordForm()
   session = { alias: s.alias, keys: s.keys }
   await keepSession(session).catch(() => {})
   start(session)
+}
+
+// ---- More than one account (Dan, Dec 26: "dan" day to day, "draeder" for infrastructure) ----
+// The menu under the address in the bar: every account signed in here (pick one to use it), add another,
+// sign this one out, or all of them.
+
+const menu = $('account-menu')
+const openMenu = (open) => { menu.hidden = !open; $('who').setAttribute('aria-expanded', String(open)) }
+$('who').addEventListener('click', (e) => { e.stopPropagation(); openMenu(menu.hidden) })
+document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target)) openMenu(false) })
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') openMenu(false) })
+
+async function renderAccounts() {
+  const { sessions, active } = await keptSessions()
+  $('account-list').replaceChildren(...sessions.map((s) => {
+    const li = document.createElement('li')
+    const b = document.createElement('button')
+    b.className = `item${aliasKey(s.alias) === active ? ' current' : ''}`
+    b.setAttribute('role', 'menuitem')
+    b.textContent = address(s.alias)
+    b.addEventListener('click', async () => {
+      openMenu(false)
+      if (aliasKey(s.alias) === active) return
+      const now = await useSession(s.alias)
+      if (now) { session = now; start(now) }
+    })
+    li.append(b)
+    return li
+  }))
+  $('signout').textContent = session ? `Sign out of ${address(session.alias)}` : 'Sign out'
+  $('signout-all').hidden = sessions.length < 2
+}
+
+function addAccount() {
+  openMenu(false)
+  $('signin-title').textContent = 'Add another account'
+  $('signin-text').textContent = 'Sign in to another account. The ones already signed in here stay signed in.'
+  $('signin-status').textContent = ''
+  $('add-cancel').textContent = `Back to ${address(session.alias)}`
+  $('add-cancel').hidden = false
+  $('accounts').hidden = true
+  show('signin')
+}
+$('add-account').addEventListener('click', addAccount)
+$('add-cancel').addEventListener('click', () => { if (session) start(session) })
+
+function signInPage() {
+  if (OS_LOGIN == null) {
+    $('signin-title').textContent = 'Sign in to your account'
+    $('signin-text').textContent = 'The account you use for PigeonOS, PigeonChess, Jot and the other PeerPigeon apps.'
+  }
+  $('add-cancel').hidden = true
+  $('accounts').hidden = true
+  show('signin')
 }
 
 // A passkey whose sign-in record is missing (made before it was kept): the name is asked for once, checked
@@ -119,11 +177,17 @@ $('password-form').addEventListener('submit', (e) => {
 })
 
 $('signout').addEventListener('click', async () => {
-  session = null
-  await forgetSession()
-  $('who').hidden = $('signout').hidden = true
+  openMenu(false)
+  const next = session ? await forgetSession(session.alias) : null
   $('signin-status').textContent = ''
-  show('signin')
+  if (next) { session = next; start(next) } else { session = null; signInPage() }
+})
+$('signout-all').addEventListener('click', async () => {
+  openMenu(false)
+  await forgetSession()
+  session = null
+  $('signin-status').textContent = ''
+  signInPage()
 })
 
 // ---- The account ----
@@ -134,8 +198,13 @@ const address = (alias) => `${aliasKey(alias)}@${DOMAIN}`
 function start(s) {
   $('address').textContent = address(s.alias)
   $('who').textContent = address(s.alias)
-  $('who').hidden = $('signout').hidden = false
+  $('accounts').hidden = false
+  $('add-cancel').hidden = true
+  $('account-status').textContent = ''
+  $('passkeys').replaceChildren()
+  $('add-label').value = ''
   show('account')
+  renderAccounts()
   renderPasskeys()
 }
 
@@ -153,14 +222,19 @@ function deviceGuess() {
   return 'This device'
 }
 
+let rendering = 0
 async function renderPasskeys() {
+  // Switched to another account meanwhile: this account's list is not shown.
+  const me = session, mine = ++rendering
+  const still = () => mine === rendering && session === me
   if (!$('add-label').value) $('add-label').value = session?.alias ? `${session.alias}'s ${deviceGuess()}` : deviceGuess()
   const status = say('account-status')
   status('Loading your passkeys')
   try {
     const s = await store()
-    const account = await s.find(NAMESPACE, session.alias, { waitMs: 15000 })
+    const account = await s.find(NAMESPACE, me.alias, { waitMs: 15000 })
     const { copies } = await listPasskeys(s, account)
+    if (!still()) return
     const list = $('passkeys')
     list.replaceChildren(...copies.map((c) => {
       const li = document.createElement('li')
@@ -176,7 +250,7 @@ async function renderPasskeys() {
         if (!confirm(`Remove "${c.label || 'this device'}"? Its passkey won't sign you in any more.`)) return
         try {
           status('Removing')
-          await removeAccountPasskey(s, session, c.id)
+          await removeAccountPasskey(s, me, c.id)
           await renderPasskeys()
         } catch (error) { status(error?.message ?? String(error)) }
       }))
@@ -186,6 +260,7 @@ async function renderPasskeys() {
     status(copies.length ? '' : 'No devices yet: add this one.')
     $('add-button').disabled = false
   } catch (error) {
+    if (!still()) return
     // Not reached is not "no devices": adding one now could write over the list (PigeonIdP §10.12).
     $('add-button').disabled = true
     status(error?.code === 'no-servers'
@@ -216,4 +291,4 @@ $('add-form').addEventListener('submit', (e) => {
 store().catch(() => {}) // connect now, so signing in doesn't wait for it
 
 const kept = OS_LOGIN != null ? null : await keptSession() // the login screen's page keeps nothing
-if (kept) { session = kept; start(kept) } else show('signin')
+if (kept) { session = kept; start(kept) } else signInPage()

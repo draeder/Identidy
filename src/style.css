@@ -29,7 +29,16 @@ button, input { font: inherit; }
 
 .bar { display: flex; align-items: center; gap: 1rem; padding: 14px 24px; border-bottom: 1px solid var(--line); }
 .mark { font-weight: 800; font-size: 1.15rem; letter-spacing: -0.01em; }
-.who { margin-left: auto; color: var(--muted); }
+.accounts { margin-left: auto; position: relative; }
+.who { color: var(--muted); }
+.who::after { content: ''; display: inline-block; margin-left: 8px; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-3px) rotate(45deg); }
+.menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; min-width: 260px; padding: 6px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); display: grid; gap: 2px; }
+.menu[hidden] { display: none; }
+.menu ul { list-style: none; margin: 0 0 4px; padding: 0 0 4px; border-bottom: 1px solid var(--line); display: grid; gap: 2px; }
+.menu .item { width: 100%; text-align: left; border-color: transparent; padding: 9px 12px; }
+.menu .item:hover { background: var(--line); }
+.menu .item.current { font-weight: 600; }
+.menu .item.current::after { content: ''; float: right; width: 5px; height: 10px; margin-top: 2px; border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(45deg); }
 
 .panel { max-width: 34rem; margin: 0 auto; padding: 48px 24px; }
 h1 { font-size: 1.9rem; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 12px; }
