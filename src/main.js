@@ -9,6 +9,7 @@ import {
 import { keepSession, keptSession, keptSessions, useSession, forgetSession } from './session.js'
 import { aliasKey } from 'pigeonidp/records'
 import { pairingFromHash, joinPairing } from './pair.js'
+import { handoffFromHash, waitForRequest, sendSession, requesterText } from './handoff.js'
 
 const $ = (id) => document.getElementById(id)
 const params = new URLSearchParams(location.search)
@@ -21,7 +22,7 @@ let session = null
 let connecting = null
 const store = () => (connecting ??= connect({ relays: RELAYS, autoRelays: AUTO_RELAYS }).then((c) => (conn = c).store).catch((error) => { connecting = null; throw error }))
 
-const show = (which) => { for (const id of ['signin', 'account', 'pair']) $(id).hidden = id !== which }
+const show = (which) => { for (const id of ['signin', 'account', 'pair', 'handoff']) $(id).hidden = id !== which }
 const say = (id) => (text) => { $(id).textContent = text }
 const busy = async (button, run) => {
   button.disabled = true
@@ -65,8 +66,57 @@ async function signedIn(s) {
   session = { alias: s.alias, keys: s.keys }
   await keepSession(session).catch(() => {})
   if (PAIR && !pairDone) return showPair()
+  if (HANDOFF && !handoffDone) return showHandoff()
   start(session)
 }
+
+// ---- Signing in to another app (the Console) through this page: #signin-for=<app> in a popup it opened ----
+
+const HANDOFF = OS_LOGIN == null ? handoffFromHash() : null
+let request = null, handoffDone = false
+const handoffStatus = say('handoff-status')
+
+async function showHandoff() {
+  $('accounts').hidden = true
+  show('handoff')
+  $('handoff-title').textContent = `Sign in to ${HANDOFF.app}`
+  request ??= waitForRequest().catch((error) => { handoffStatus(error?.message ?? String(error)); return null })
+  const req = await request
+  if (!req) return
+  $('handoff-text').textContent = `${requesterText(HANDOFF.app, req.origin)} asks to sign in as one of your accounts. It gets that account's keys, as when you sign in there with a password.`
+  const { sessions, active } = await keptSessions()
+  const ordered = [...sessions].sort((a, b) => (aliasKey(b.alias) === active) - (aliasKey(a.alias) === active))
+  $('handoff-accounts').replaceChildren(...ordered.map((s, i) => {
+    const li = document.createElement('li')
+    const b = document.createElement('button')
+    b.className = i === 0 ? 'primary' : ''
+    b.textContent = `Continue as ${address(s.alias)}`
+    b.addEventListener('click', async () => {
+      for (const x of $('handoff-accounts').querySelectorAll('button')) x.disabled = true
+      try {
+        await sendSession(req, s)
+        handoffDone = true
+        handoffStatus(`Signed in to ${HANDOFF.app} as ${address(s.alias)}. This window closes now.`)
+        history.replaceState(null, '', location.pathname + location.search)
+        setTimeout(() => window.close(), 800)
+      } catch (error) {
+        for (const x of $('handoff-accounts').querySelectorAll('button')) x.disabled = false
+        handoffStatus(`${HANDOFF.app} couldn't be reached: ${error?.message ?? error}. Try again from ${HANDOFF.app}.`)
+      }
+    })
+    li.append(b)
+    return li
+  }))
+}
+$('handoff-add').addEventListener('click', () => {
+  $('signin-title').textContent = `Sign in to ${HANDOFF.app}`
+  $('signin-text').textContent = 'With a passkey on this device, or your phone. The accounts already signed in here stay signed in.'
+  $('signin-status').textContent = ''
+  $('add-cancel').textContent = 'Back'
+  $('add-cancel').hidden = !session
+  show('signin')
+})
+$('handoff-cancel').addEventListener('click', () => window.close())
 
 // ---- Pairing a PigeonStack machine (./pigeon pair opens #pair=<room>&name=<machine>) ----
 // Pick one of the accounts signed in here (or sign in to another); the machine then asks in its terminal.
@@ -173,7 +223,7 @@ function addAccount() {
   show('signin')
 }
 $('add-account').addEventListener('click', addAccount)
-$('add-cancel').addEventListener('click', () => { if (PAIR && !pairDone) showPair(); else if (session) start(session) })
+$('add-cancel').addEventListener('click', () => { if (PAIR && !pairDone) showPair(); else if (HANDOFF && !handoffDone) showHandoff(); else if (session) start(session) })
 
 function signInPage() {
   if (OS_LOGIN == null) {
@@ -356,7 +406,14 @@ $('add-form').addEventListener('submit', (e) => {
 store().catch(() => {}) // connect now, so signing in doesn't wait for it
 
 const kept = OS_LOGIN != null ? null : await keptSession() // the login screen's page keeps nothing
-if (PAIR) {
+if (HANDOFF) {
+  if (kept) { session = kept; showHandoff() } else {
+    signInPage()
+    $('signin-title').textContent = `Sign in to ${HANDOFF.app}`
+    $('signin-text').textContent = 'With a passkey on this device, or your phone. Then pick the account.'
+    request = waitForRequest().catch(() => null) // answer the app at once, so it knows this window is up
+  }
+} else if (PAIR) {
   // Sign in first if no account is signed in here.
   if (kept) { session = kept; showPair() } else {
     signInPage()

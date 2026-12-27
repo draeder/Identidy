@@ -24,6 +24,8 @@ node -e "import('peerpigeon').then(({PeerPigeonNode})=>PeerPigeonNode.storageSer
 npx vite --port 5173 --host 127.0.0.1
 node tests/e2e-local.mjs   # needs puppeteer-core
 node tests/e2e-accounts.mjs make && node tests/e2e-accounts.mjs   # two accounts signed in at once
+node tests/e2e-pair.mjs      # a PigeonStack machine paired (PIGEONSTACK=, PIGEONFS= folders)
+node tests/e2e-handoff.mjs   # the Console signed in through this page (the Console on 127.0.0.1:5174)
 ```
 
 It signs in with the password, adds a passkey, signs in with the passkey alone, removes it, and checks the
