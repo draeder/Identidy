@@ -1,8 +1,8 @@
 {
-  "name": "identidy",
+  "name": "identity",
   "version": "1.0.0",
   "private": true,
-  "description": "Identidy (id.peer.ooo): your peer.ooo account; sign in with a passkey, add and remove passkeys",
+  "description": "Identity (id.peer.ooo): your peer.ooo account; sign in with a passkey, add and remove passkeys",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
-    "peerpigeon": "1.2.58",
+    "peerpigeon": "1.2.65",
     "pigeonidp": "1.0.16",
     "unsea": "3.2.0"
   },

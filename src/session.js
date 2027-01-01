@@ -4,6 +4,8 @@
 // infrastructure): each is kept under its name's lookup form, with the one in use marked.
 import { aliasKey } from 'pigeonidp/records'
 
+// The name from before the page was called Identity: browsers hold sessions under it, and PigeonOS hands its
+// sign-in over there, so changing it would sign everyone out.
 const DB = 'identidy-session'
 
 const open = () => new Promise((resolve, reject) => {

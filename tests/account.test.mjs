@@ -1,4 +1,4 @@
-// Identidy's relying party: peer.ooo on its own domain and subdomains, the page's host elsewhere (testing).
+// Identity's relying party: peer.ooo on its own domain and subdomains, the page's host elsewhere (testing).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { relyingParty, DOMAIN } from '../src/account.js'

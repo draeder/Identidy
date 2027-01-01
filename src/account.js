@@ -1,4 +1,4 @@
-// The account side of Identidy (id.peer.ooo): one PeerPigeon node for the page, the PigeonIdP account store
+// The account side of Identity (id.peer.ooo): one PeerPigeon node for the page, the PigeonIdP account store
 // on it, and the three ways in: a passkey (one prompt, no name typed: PigeonIdP §10.13), a passkey for a
 // named account, and the password. Same code in a browser and in Node (tests).
 

@@ -1,6 +1,7 @@
-// Identidy on Cloudflare at id.peer.ooo: static files only (dist/). No server of its own: accounts and their
+// Identity on Cloudflare at id.peer.ooo: static files only (dist/). No server of its own: accounts and their
 // passkeys are records on PeerPigeon's storage servers (PigeonIdP spec chapters 2 to 4 and 10).
 {
+  // The Worker that already holds id.peer.ooo, under its first name: another name here would make a second Worker.
   "name": "identidy",
   "compatibility_date": "2026-10-01",
   "assets": {

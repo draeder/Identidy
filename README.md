@@ -1,4 +1,4 @@
-# Identidy
+# Identity
 
 id.peer.ooo: your peer.ooo account. Sign in with a passkey (on this device, or by scanning a QR code with
 your phone) or your password, and add or remove passkeys. PigeonOS shows this page in Settings as
@@ -20,10 +20,10 @@ A private relay, a storage server and an account, then Chrome with a virtual pas
 FREERTC_PUBLIC=false HOST=127.0.0.1 PORT=18812 FREERTC_TUNNEL=off FREERTC_DIRECT=off FREERTC_PUNCH=off \
   FREERTC_LINKS=off FREERTC_LAN=off KADEMLIA_BOOTSTRAP_URLS= npx freertc dev
 node -e "import('peerpigeon').then(({PeerPigeonNode})=>PeerPigeonNode.storageServer({signalingServer:'ws://127.0.0.1:18812/ws',automaticSignalingServer:false}).start())"
-# make the account Dan / Correct-Horse-9 against that relay, then:
 npx vite --port 5173 --host 127.0.0.1
-node tests/e2e-local.mjs   # needs puppeteer-core
-node tests/e2e-accounts.mjs make && node tests/e2e-accounts.mjs   # two accounts signed in at once
+node tests/e2e-accounts.mjs make   # once: makes the accounts the tests sign in with
+node tests/e2e-local.mjs           # needs puppeteer-core
+node tests/e2e-accounts.mjs        # two accounts signed in at once
 node tests/e2e-pair.mjs      # a PigeonStack machine paired (PIGEONSTACK=, PIGEONFS= folders)
 node tests/e2e-handoff.mjs   # the Console signed in through this page (the Console on 127.0.0.1:5174)
 ```

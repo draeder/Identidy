@@ -1,4 +1,4 @@
-// Identidy (id.peer.ooo): sign in to your peer.ooo account with a passkey (or your password), and add or
+// Identity (id.peer.ooo): sign in to your peer.ooo account with a passkey (or your password), and add or
 // remove passkeys. PigeonOS's Settings show this page as Accounts. Passkeys follow PigeonIdP spec chapter 10.
 
 import '@fontsource-variable/archivo/standard.css'
