@@ -3,7 +3,7 @@
 
 import '@fontsource-variable/archivo/standard.css'
 import {
-  connect, signInWithPasskey, signInWithPassword, listPasskeys, addAccountPasskey, removeAccountPasskey,
+  connect, signInWithPasskey, signInWithPassword, listPasskeys, addAccountPasskey, removeAccountPasskey, coverAccount,
   DEFAULT_RELAYS, DOMAIN, NAMESPACE,
 } from './account.js'
 import { keepSession, keptSession, keptSessions, useSession, forgetSession } from './session.js'
@@ -321,6 +321,8 @@ function start(s) {
   show('account')
   renderAccounts()
   renderPasskeys()
+  // Later than the page's own reads, and never in their way.
+  setTimeout(() => { if (session === s) store().then((st) => coverAccount(st, s)).catch(() => {}) }, 8000)
 }
 
 // The device's kind, to start its name with (Dan, Dec 25: name devices: Dan's MacBook Pro, iPhone, iPad).

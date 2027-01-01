@@ -112,6 +112,17 @@ export async function signInWithPassword(store, alias, password, { onStatus = ()
   return { alias: account.alias, keys, account }
 }
 
+/**
+ * Puts what the storage servers hold of the account in the list its post-quantum key signs (PigeonIdP spec §11.4).
+ * After signing in and when the page opens signed in; it never throws, and what fails is done the next time.
+ */
+export async function coverAccount(store, session) {
+  try {
+    const account = await store.find(NAMESPACE, session.alias, { waitMs: 15000 })
+    return account?.pub === session.keys.pub ? await store.cover(account, session.keys) : null
+  } catch { return null }
+}
+
 /** The account's passkeys: its current record's copies, newest first. */
 export async function listPasskeys(store, account) {
   const record = await store.findPasskeys(account)
